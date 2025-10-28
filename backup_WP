@@ -1,0 +1,33 @@
+#!/bin/bash
+
+day=$($(which date) +"%Y%m%d")
+
+#specify what folders to backup
+#includes data and configs for wordpress, apache2, anubis
+sourcePaths="/usr/share/wordpress /etc/apache2 /etc/wordpress /etc/anubis"
+destinationPath="/home/user/Documents/WPsiteBackup"
+remoteIP="XXX.XXX.XXX.XXX"
+localKeyPath="/home/user/.ssh/keyName"
+
+#dump mysql db backup, move it to /usr/share/wordpress
+#change PASSWORD to your password
+if ssh -i "$localKeyPath" root@$remoteIP "mysqldump -u wordpress -p'PASSWORD' wordpress > dump.sql | chmod 600 dump.sql | mv dump.sql /usr/share/wordpress | exit"
+then
+	echo "sql dump successful"
+else
+	echo "sql dump failed"
+fi
+
+
+#copy the files over
+for folder in ${sourcePaths};
+do
+	if rsync -avz --mkpath -e "ssh -i $localKeyPath"  root@$remoteIP:"$folder/" "$destinationPath/$day$folder"
+	then
+		echo "$folder backup successful"
+	else
+		echo "$folder backup failed"
+	fi
+done
+
+
